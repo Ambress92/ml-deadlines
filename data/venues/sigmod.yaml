@@ -12,7 +12,7 @@ editions:
     url: https://2027.sigmod.org/
     cfp_url: https://2027.sigmod.org/calls_papers_sigmod_research.shtml
     source: https://2027.sigmod.org/calls_papers_important_dates.shtml
-    last_verified: 2026-11-20
+    last_verified: 2026-12-01
     location: {city: Huntington Beach, country: USA}
     start: 2027-06-13
     end: 2027-06-18
@@ -41,3 +41,36 @@ editions:
         rebuttal: [2026-12-10, 2026-12-17]
         notification: 2027-01-19
         note: Revised paper Feb 19, 2027; final notification Mar 12, 2027.
+  - year: 2028
+    url: https://2028.sigmod.org/
+    cfp_url: https://2028.sigmod.org/calls/sigmod-research/
+    source: https://2028.sigmod.org/calls/sigmod-research/
+    last_verified: 2026-12-01
+    location: {city: Seoul, country: South Korea}
+    start: 2028-06-17
+    end: 2028-06-23
+    rounds:
+      - name: Round 1
+        abstract: 2027-01-10
+        paper: 2027-01-17
+        rebuttal: [2027-03-16, 2027-03-23]
+        notification: 2027-04-25
+        note: Revised paper May 25, 2027; final notification Jun 18, 2027.
+      - name: Round 2
+        abstract: 2027-04-10
+        paper: 2027-04-17
+        rebuttal: [2027-06-14, 2027-06-25]
+        notification: 2027-07-28
+        note: Revised paper Aug 27, 2027; final notification Sep 20, 2027.
+      - name: Round 3
+        abstract: 2027-07-10
+        paper: 2027-07-17
+        rebuttal: [2027-09-13, 2027-09-20]
+        notification: 2027-10-23
+        note: Revised paper Nov 22, 2027; final notification Dec 16, 2027.
+      - name: Round 4
+        abstract: 2027-10-10
+        paper: 2027-10-17
+        rebuttal: [2027-12-14, 2027-12-21]
+        notification: 2028-01-23
+        note: Revised paper Feb 22, 2028; final notification Mar 17, 2028.

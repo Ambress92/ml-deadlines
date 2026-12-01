@@ -23,16 +23,25 @@ editions:
         note: Early acceptances and reviews came out May 7; only papers without an early decision went to rebuttal.
   - year: 2027
     url: https://conferences.miccai.org/2027/en/
-    source: https://conferences.miccai.org/2027/en/
-    last_verified: 2026-11-20
+    cfp_url: https://conferences.miccai.org/2027/en/CALL-FOR-PAPERS.html
+    source: https://conferences.miccai.org/2027/en/IMPORTANT-DATES.html
+    last_verified: 2026-12-01
     location: {city: Auckland, country: New Zealand}
     start: 2027-09-27
     end: 2027-10-01
-    notes: Call for papers not published yet.
+    timezone: America/Los_Angeles
+    notes: The important dates page gives the rebuttal as "May 7-13, 2026"; the review timeline (IMPORTANT-DATES-FOR-THE-REVIEW-PROCESS-AND-INSTRUCTION-FILES.html) places it on May 7-13 in the 2027 schedule.
+    rounds:
+      - abstract: 2027-02-11
+        paper: 2027-02-25
+        rebuttal: [2027-05-07, 2027-05-13]
+        notification: 2027-06-11
+        camera_ready: 2027-06-25
+        note: Early acceptances and reviews come out May 6, 2027; only papers without an early decision go to rebuttal.
   - year: 2028
     url: https://conferences.miccai.org/2028/
     source: https://conferences.miccai.org/2028/
-    last_verified: 2026-11-20
+    last_verified: 2026-12-01
     location: {city: São Paulo, country: Brazil}
     start: 2028-10-16
     end: 2028-10-20
