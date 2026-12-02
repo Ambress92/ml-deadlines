@@ -198,13 +198,17 @@ def _date_row(e: dict, now: dt.datetime, note: str = "", est: bool = False) -> s
             f'<td>{date}{note}</td><td class="left" data-t="{ms(t0)}" data-e="{ms(t1)}"{act}>{state}</td></tr>')
 
 
-def _mini_timeline(v: dict, ed: dict, events: list[dict], now: dt.datetime) -> str:
+def _mini_timeline(v: dict, ed: dict, events: list[dict], now: dt.datetime, from_today: bool = True) -> str:
     """An edition's dates drawn as on the home page's timeline, with the same shapes: whole months,
     from the month of the first date (usually the abstract deadline) to the month of the conference.
+    When the first date is still to come, the strip starts with the current month instead, so it shows
+    how far away the deadline is; from_today=False leaves today out (the link preview images).
     Every month has a label. The table below it is the text version, so the strip is hidden from screen readers."""
     if not any(e["type"] != "conference" for e in events):
         return ""
     first, last = min(_span(e)[0] for e in events), max(_span(e)[1] for e in events)
+    if from_today and now < first:
+        first = now
     # months are counted in each date's own time zone, so a strip starts with the month its first deadline names
     count = (last.year - first.year) * 12 + last.month - first.month + 1
     def month(k):  # the first day of the month k months after the month of the first date
@@ -255,7 +259,7 @@ def _mini_timeline(v: dict, ed: dict, events: list[dict], now: dt.datetime) -> s
         x = pct(now)
         side = " l" if x < 6 else " r" if x > 94 else ""
         today = f'<i class="now" style="left:{x:.2f}%"></i><span class="today{side}" style="left:{x:.2f}%">today</span>'
-    return (f'<div class="mini{" long" if count > 12 else " mid" if count > 9 else ""}{" has-now" if today else ""}" aria-hidden="true">'
+    return (f'<div class="mini{" long xl" if count > 18 else " long" if count > 12 else " mid" if count > 9 else ""}{" has-now" if today else ""}" aria-hidden="true">'
             f'<div class="mini-axis">{"".join(labels)}</div>{"".join(lines)}'
             f'<div class="track mini-track">{"".join(marks)}</div>{today}</div>\n')
 

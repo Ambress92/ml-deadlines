@@ -212,12 +212,14 @@ header.vhead{flex-direction:column; align-items:flex-start; gap:8px}
 /* every month has a label, in the form that fits. A strip of up to 9 months has room for "Jul 2026 ... Jan 2027".
    Longer ones (.mid up to 12 months, .long beyond) put the year in January's place ("Dec 2027 Feb") when
    they run out of room; narrow screens drop the years and mark January in bold, as the home page does on
-   phones, then keep only the initials */
+   phones, then keep only the initials. A strip of more than 18 months (.xl: an edition whose first
+   deadline is far away, drawn from today) has initials on every screen but a wide one */
 @media (min-width:681px){.mini.long .mo:not(.jan) .yr,.mini.long .mo.jan .m{display:none}}
 @media (min-width:681px) and (max-width:900px){.mini.mid .mo:not(.jan) .yr,.mini.mid .mo.jan .m{display:none}}
 @media (max-width:680px){.mini .yr{display:none}}
 @media (max-width:499px){.mini.long .r{display:none}}
 @media (max-width:349px){.mini.mid .r{display:none}}
+@media (max-width:900px){.mini.xl .r,.mini.xl .yr{display:none}}
 /* the dates: phase, date, how far away. The table is 10px wider than the card's text on each side, so a
    highlighted row has room around its text */
 .dates{width:calc(100% + 20px); margin:12px -10px 0; border-collapse:separate; border-spacing:0; table-layout:fixed}

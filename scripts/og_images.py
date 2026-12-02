@@ -73,7 +73,7 @@ def card(v: dict, ed: dict, now: dt.datetime) -> str:
     eyebrow = max(13, min(19, int(1032 / (0.74 * len(v["full_name"])))))
     return CARD.format(fonts=FONTS, title=title, eyebrow=eyebrow, full_name=h(v["full_name"]), name=h(v["name"]),
                        year=ed["year"], when=h(when),
-                       strip=_mini_timeline(v, ed, events, now), id=v["id"])
+                       strip=_mini_timeline(v, ed, events, now, from_today=False), id=v["id"])
 
 
 def find_chrome() -> str | None:
