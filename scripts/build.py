@@ -17,6 +17,7 @@ import functools
 import hashlib
 import http.server
 import json
+import re
 import shutil
 import sys
 import urllib.parse
@@ -429,6 +430,11 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
                if ld else "")
 
     series = f'\n<p class="vnote">{h(v["notes"])}</p>' if v.get("notes") else ""
+    # one title with the short name and the subject of the conference: "NeurIPS: Neural Information Processing
+    # Systems". The words up to "Conference on" are dropped ("IEEE/CVF International Conference on");
+    # names without such words stay whole ("BMVC: British Machine Vision Conference")
+    subject = re.sub(r"^.*?\b(Conference on|Conference of the|Meeting of the) ", "", v["full_name"], count=1)
+    heading = f"{v['name']}: {subject}"
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -457,8 +463,7 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
 <a class="brand" href="../">ML Deadlines</a>
 </nav>
 <header class="vhead">
-<h1>{h(v['name'])}</h1>
-<p class="tagline">{h(v['full_name'])}</p>{series}
+<h1>{h(heading)}</h1>{series}
 </header>
 {chr(10).join(sections)}
 <div class="vgrid">
