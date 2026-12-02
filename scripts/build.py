@@ -164,6 +164,15 @@ def _page_editions(v: dict, now: dt.datetime) -> list[dict]:
     return sorted((ed for ed in v["editions"] if upcoming(ed)), key=lambda ed: ed["year"]) or [v["editions"][-1]]
 
 
+def _card_edition(v: dict, now: dt.datetime) -> dict | None:
+    """The edition drawn on the page's link preview image (scripts/og_images.py): the first one the page
+    shows that has dates to draw on a strip. None when there is none (VLDB), so the page uses site/og.png."""
+    for ed in _page_editions(v, now):
+        if any(e["edition"] == ed["year"] and e["type"] != "conference" for e in v["events"]):
+            return ed
+    return None
+
+
 def _date_row(e: dict, now: dt.datetime, note: str = "", est: bool = False) -> str:
     """One line of a dates table: the phase with its timeline shape, the date, and how far away it is.
     page.js fills in the last cell in the reader's browser, so a page never shows a stale count."""
@@ -320,38 +329,68 @@ def _rolling_section(v: dict, now: dt.datetime) -> str:
             f'<table class="dates"><tbody>\n{rows}\n</tbody></table>\n{note}\n</section>')
 
 
+def _description(v: dict, eds: list[dict], now: dt.datetime) -> str:
+    """The text under the page's title in search results. Google shows about 155 characters, so it
+    starts with what people search for, each date with its label: the next submission deadline (with
+    the abstract deadline before it and the notification after it) and the next conference. When the
+    deadline is only an estimate, the official conference dates come first."""
+    shown = {ed["year"] for ed in eds}
+    def day(t, year=True):
+        return f"{t:%b} {t.day}" + (f", {t.year}" if year else "")
+    def upcoming(kinds, ed=None, rnd=None, after=now):
+        return min((e for e in v["events"] if e["edition"] in shown and e["type"] in kinds and "at" in e and e["at"] > after
+                    and (ed is None or e["edition"] == ed) and (rnd is None or e["round"] == rnd)),
+                   key=lambda e: e["at"], default=None)
+
+    deadline = ""
+    monthly = bool(v["rolling"]) and "rounds" not in v["rolling"]
+    sub = None if monthly else upcoming(("paper", "commitment"))
+    if monthly:
+        nxt = next((d for d in v["rolling"]["dates"] if d > now), None)
+        if nxt:
+            deadline = f"{v['name']} takes submissions every month, next deadline {day(nxt)}"
+    elif sub:
+        t, kind = sub["at"], "paper deadline" if sub["type"] == "paper" else "ARR commitment deadline"
+        name = f"{v['name']} {sub['edition']}" + (f", {sub['round'].lower()}" if sub["round"] else "")
+        if sub["estimated"]:
+            deadline = f"{name} {kind}: around {day(t)}, estimated from last year"
+        else:
+            abstract = upcoming(("abstract",), sub["edition"], sub["round"]) if sub["type"] == "paper" else None
+            if abstract and abstract["at"] < t and not abstract["estimated"]:
+                deadline = f"{name}: abstract {day(abstract['at'], abstract['at'].year != t.year)}, {kind} {day(t)} ({sub['tz']})"
+            else:
+                deadline = f"{name} {kind}: {day(t)} ({sub['tz']})"
+            notif = upcoming(("notification",), sub["edition"], sub["round"], after=t)
+            if notif and not notif["estimated"]:
+                deadline += f", notification {day(notif['at'], notif['at'].year != t.year)}"
+
+    conference = ""
+    conf = next((ed for ed in eds if ed["start"] and ed["end"] >= now.date()), None)
+    where = f" in {conf['location']}" if conf and conf["location"] else ""
+    official_first = conf and not conf["estimated"] and sub and sub["estimated"]
+    if conf:
+        # "Conference ..." only right after a deadline of the same edition, which already names it
+        same = sub and sub["edition"] == conf["year"] and not monthly and not official_first
+        lead = "Conference" if same else f"{v['name']} {conf['year']} takes place"
+        conference = f"{lead} {_fmt_range(conf['start'], conf['end'])}{where}" + (" (estimated)" if conf["estimated"] else "")
+
+    bits = [b for b in ((conference, deadline) if official_first else (deadline, conference)) if b]
+    if not bits:
+        years = " and ".join(str(ed["year"]) for ed in eds[:2])
+        bits = [f"{v['name']} {years}: dates not announced yet"]
+    return ". ".join(bits) + f". From the official {v['name']} pages."
+
+
 def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str:
     eds = _page_editions(v, now)
     years = " and ".join(str(ed["year"]) for ed in eds[:2])
     url = f"{SITE_URL}{v['id']}/"
     title = f"{v['name']} {years} deadlines and dates | ML Deadlines"
 
-    # the description names the dates people search for: the next paper deadline, the next decision,
-    # the next conference, whichever editions they belong to
-    shown = {ed["year"] for ed in eds}
-    def upcoming(kind):
-        return min((e for e in v["events"] if e["edition"] in shown and e["type"] == kind and "at" in e and e["at"] > now),
-                   key=lambda e: e["at"], default=None)
-    bits = []
-    for kind, label in (("paper", "paper deadline"), ("notification", "notification")):
-        e = upcoming(kind)
-        if e:
-            bits.append(f"{v['name']} {e['edition']} {label} {e['at']:%b} {e['at'].day}, {e['at'].year} {e['tz']}"
-                        + (" (estimated)" if e["estimated"] else ""))
-    main = next((ed for ed in eds if ed["start"]), eds[0])
-    monthly = bool(v["rolling"]) and "rounds" not in v["rolling"]
-    if monthly:
-        nxt = next((d for d in v["rolling"]["dates"] if d > now), None)
-        if nxt:
-            bits.insert(0, f"{v['name']} monthly submission deadline, next {nxt:%b} {nxt.day}, {nxt.year}")
-    if main["start"]:
-        bits.append(f"{v['name']} {main['year']} conference {_fmt_range(main['start'], main['end'])}"
-                    + (f", {main['location']}" if main["location"] else "") + (" (estimated)" if main["estimated"] else ""))
-    desc = ("; ".join(bits) + ". " if bits else f"{v['name']} {years}: dates not announced yet. ") + \
-        f"Deadlines and review dates of the {v['full_name']} from its official pages, with estimates marked."
+    desc = _description(v, eds, now)
 
     sections = [_edition_section(v, ed, now) for ed in eds]
-    if monthly:
+    if v["rolling"] and "rounds" not in v["rolling"]:  # a monthly venue's deadlines come first
         sections.insert(0, _rolling_section(v, now))
 
     ics = f"{SITE_URL}ics/{v['id']}.ics"
@@ -368,6 +407,8 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
                ) if others else f'<section class="vsec">\n<h2>More conferences</h2>\n{home}\n</section>'
 
     # schema.org events for announced editions with a known place, which search engines can read
+    card = _card_edition(v, now)
+    image = f"{SITE_URL}og/{v['id']}.png" if card else f"{SITE_URL}og.png"
     ld = []
     for ed in eds:
         if ed["estimated"] or not ed["start"] or not ed["location"]:
@@ -381,6 +422,8 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
         mode = {"in-person": "Offline", "hybrid": "Mixed", "virtual": "Online"}.get(ed.get("format") or "")
         if mode:
             item["eventAttendanceMode"] = f"https://schema.org/{mode}EventAttendanceMode"
+        if card:
+            item["image"] = [image]
         ld.append(item)
     ld_html = (f'<script type="application/ld+json">{json.dumps(ld if len(ld) > 1 else ld[0]).replace("</", "<\\/")}</script>\n'
                if ld else "")
@@ -400,7 +443,9 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
 <meta property="og:title" content="{h(v['name'])} {years} deadlines and dates">
 <meta property="og:description" content="{h(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE_URL}og.png">
+<meta property="og:image" content="{image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 {FONTS}
 <link rel="stylesheet" href="../style.css?v={tags['style.css']}">
