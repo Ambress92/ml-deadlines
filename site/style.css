@@ -190,7 +190,6 @@ button:focus-visible,select:focus-visible,[tabindex]:focus-visible,input:focus-v
 .vnav .brand:hover{color:var(--accent)}
 header.vhead{flex-direction:column; align-items:flex-start; gap:8px}
 .vhead h1{font-size:24px; line-height:1.25; text-wrap:balance}  /* most names fit on one line; longer ones wrap evenly */
-.vnote{margin:0; font-size:13px; color:var(--muted)}
 .ved{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:18px 20px}
 .vedhead{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px 16px}
 .ved h2,.vsec h2{font-family:var(--display); font-weight:700; font-size:19px; margin:0; display:flex; align-items:center; gap:8px}

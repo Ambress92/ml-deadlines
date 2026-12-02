@@ -429,7 +429,6 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
     ld_html = (f'<script type="application/ld+json">{json.dumps(ld if len(ld) > 1 else ld[0]).replace("</", "<\\/")}</script>\n'
                if ld else "")
 
-    series = f'\n<p class="vnote">{h(v["notes"])}</p>' if v.get("notes") else ""
     # one title with the short name and the subject of the conference: "NeurIPS: Neural Information Processing
     # Systems". The words up to "Conference on" are dropped ("IEEE/CVF International Conference on");
     # names without such words stay whole ("BMVC: British Machine Vision Conference")
@@ -463,7 +462,7 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
 <a class="brand" href="../">ML Deadlines</a>
 </nav>
 <header class="vhead">
-<h1>{h(heading)}</h1>{series}
+<h1>{h(heading)}</h1>
 </header>
 {chr(10).join(sections)}
 <div class="vgrid">
