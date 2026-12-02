@@ -122,24 +122,36 @@ def static_html(venues: list[dict], now: dt.datetime) -> str:
 
 PAGE_PHASES = {"abstract": "Abstract deadline", "paper": "Paper deadline", "rebuttal": "Rebuttal",
                "commitment": "ARR commitment deadline", "notification": "Notification",
-               "camera_ready": "Camera-ready deadline"}
+               "camera_ready": "Camera-ready deadline", "conference": "Conference"}
+# the shapes of the home page's timeline: as the icon of a row (the legend's swatches) and as a mark on a card's strip
+PAGE_ICONS = {"abstract": "dia hollow", "paper": "dia", "rebuttal": "bar reb", "commitment": "ring",
+              "notification": "dot", "camera_ready": "sq", "conference": "bar conf"}
+PAGE_MARKS = {"abstract": "sub hollow", "paper": "sub", "commitment": "commit", "notification": "notif",
+              "camera_ready": "camera"}
+ACTIONABLE = ("abstract", "paper", "rebuttal", "commitment", "camera_ready")  # the author has to act: these get warning colours
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800'
          '&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">')
 GOATCOUNTER = '<script data-goatcounter="https://ml-deadlines.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>'
-# "in 12 days" is filled in by the reader's browser, so the page never shows a stale count
-DAYS_LEFT = ('<script>for(const el of document.querySelectorAll("[data-t]")){const d=(+el.dataset.t-Date.now())/864e5;'
-             'el.textContent=d<0?"passed":d<1?"less than a day":"in "+Math.ceil(d)+" days";}</script>')
+NEW_TAB = 'target="_blank" rel="noopener"'
+ARROW = '<span aria-hidden="true">↗</span>'
 
 
-def _rank_text(v: dict) -> str:
-    return f"ICORE 2026 rank {v['rank']}" if v["rank"] != "unranked" else "not ranked by ICORE 2026"
+def _span(e: dict) -> tuple[dt.datetime, dt.datetime]:
+    """When an event starts and ends. A deadline is one moment; a range runs to the end of its last day."""
+    if "at" in e:
+        return e["at"], e["at"]
+    return (dt.datetime.combine(e["start"], dt.time(), dt.timezone.utc),
+            dt.datetime.combine(e["end"], dt.time(23, 59, 59), dt.timezone.utc))
 
 
-def _deadline_text(e: dict) -> str:
-    at = e["at"]
-    return f"{at:%a}, {at:%b} {at.day}, {at.year}, {at:%H:%M} {e['tz']}"
+def _when(e: dict) -> str:
+    """An event's date as one line of text."""
+    if "at" in e:
+        at = e["at"]
+        return f"{at:%a}, {at:%b} {at.day}, {at.year}, {at:%H:%M} {e['tz']}"
+    return _fmt_range(e["start"], e["end"])
 
 
 def _page_editions(v: dict, now: dt.datetime) -> list[dict]:
@@ -152,55 +164,163 @@ def _page_editions(v: dict, now: dt.datetime) -> list[dict]:
     return sorted((ed for ed in v["editions"] if upcoming(ed)), key=lambda ed: ed["year"]) or [v["editions"][-1]]
 
 
+def _date_row(e: dict, now: dt.datetime, note: str = "", est: bool = False) -> str:
+    """One line of a dates table: the phase with its timeline shape, the date, and how far away it is.
+    page.js fills in the last cell in the reader's browser, so a page never shows a stale count."""
+    t0, t1 = _span(e)
+    past = t1 < now
+    if "at" in e:
+        at = e["at"]
+        date = f'{at:%a}, {at:%b} {at.day}, {at.year} <span class="tm">{at:%H:%M} {h(e["tz"])}</span>'
+    else:
+        date = h(_fmt_range(e["start"], e["end"]))
+    state = "passed" if past else "under way" if t0 <= now else ""
+    icon = PAGE_ICONS[e["type"]] + (" est" if e["estimated"] else "")
+    row = '<tr class="past">' if past else "<tr>"
+    mark = ' <span class="est">estimated</span>' if est else ""
+    act = " data-act" if e["type"] in ACTIONABLE else ""
+    return (f'{row}<th><span class="ic"><i class="sw {icon}"></i></span>{PAGE_PHASES[e["type"]]}{mark}</th>'
+            f'<td>{date}{note}</td><td class="left" data-t="{ms(t0)}" data-e="{ms(t1)}"{act}>{state}</td></tr>')
+
+
+def _mini_timeline(v: dict, ed: dict, events: list[dict], now: dt.datetime) -> str:
+    """An edition's dates drawn as on the home page's timeline, with the same shapes: whole months,
+    from the month of the first date (usually the abstract deadline) to the month of the conference.
+    Every month has a label. The table below it is the text version, so the strip is hidden from screen readers."""
+    if not any(e["type"] != "conference" for e in events):
+        return ""
+    first, last = min(_span(e)[0] for e in events), max(_span(e)[1] for e in events)
+    # months are counted in each date's own time zone, so a strip starts with the month its first deadline names
+    count = (last.year - first.year) * 12 + last.month - first.month + 1
+    def month(k):  # the first day of the month k months after the month of the first date
+        y, m = divmod(first.year * 12 + first.month - 1 + k, 12)
+        return dt.datetime(y, m + 1, 1, tzinfo=dt.timezone.utc)
+    months = [month(k) for k in range(count)]
+    a, b = months[0], month(count)
+    pct = lambda t: (t - a) / (b - a) * 100
+
+    labels, lines = [], []
+    for i, d in enumerate(months):
+        x, name, jan = pct(d), f"{d:%b}", d.month == 1
+        if i:
+            lines.append(f'<i class="ln" style="left:{x:.2f}%"></i>')
+        # style.css shows the form that fits: "Jul 2026", "Jul" with the year in January's place, or "J"
+        yr = f'<span class="yr">{d.year}</span>' if jan or not i else ""
+        labels.append(f'<span class="mo{" jan" if jan else ""}" style="left:{x:.2f}%">'
+                      f'<span class="m">{name[0]}<span class="r">{name[1:]}</span> </span>{yr}</span>')
+
+    cls = lambda e: (" est" if e["estimated"] else "") + (" past" if _span(e)[1] < now else "")
+    def at(x):  # a mark in the first or last days of the strip is drawn whole, 9px inside the edge
+        return f"max({x:.2f}%, 9px)" if x < 4 else f"min({x:.2f}%, calc(100% - 9px))" if x > 96 else f"{x:.2f}%"
+    def band(kind, e, t0, t1, tip):
+        return (f'<span class="band {kind}{cls(e)}" style="left:{pct(t0):.2f}%;width:{pct(t1) - pct(t0):.2f}%" '
+                f'title="{h(tip)}"></span>')
+    marks = []
+    for p in (e for e in events if e["type"] == "paper"):
+        n = min((q for q in events if q["type"] == "notification" and q["round"] == p["round"] and q["at"] > p["at"]),
+                key=lambda q: q["at"], default=None)
+        if n:
+            end = n["at"]
+            marks.append(band("review", n, p["at"], end, f"Under review until {end:%b} {end.day}, {end.year}"))
+    for e in events:
+        t0, t1 = _span(e)
+        rnd = f" ({e['round']})" if e["round"] else ""
+        est = " (estimated)" if e["estimated"] else ""
+        if e["type"] == "conference":
+            where = f", {e['location']}" if e["location"] else ""
+            marks.append(band("conf", e, t0, t1, f"{v['name']} {ed['year']}: {_when(e)}{where}{est}"))
+        elif e["type"] == "rebuttal":
+            marks.append(band("rebuttal", e, t0, t1, f"Rebuttal{rnd}: {_when(e)}{est}"))
+        else:
+            tip = f"{PAGE_PHASES[e['type']]}{rnd}: {_when(e)}{est}"
+            marks.append(f'<span class="mk {PAGE_MARKS[e["type"]]}{cls(e)}" style="left:{at(pct(t0))}" title="{h(tip)}"></span>')
+
+    today = ""
+    if a <= now <= b:
+        x = pct(now)
+        side = " l" if x < 6 else " r" if x > 94 else ""
+        today = f'<i class="now" style="left:{x:.2f}%"></i><span class="today{side}" style="left:{x:.2f}%">today</span>'
+    return (f'<div class="mini{" long" if count > 12 else " mid" if count > 9 else ""}{" has-now" if today else ""}" aria-hidden="true">'
+            f'<div class="mini-axis">{"".join(labels)}</div>{"".join(lines)}'
+            f'<div class="track mini-track">{"".join(marks)}</div>{today}</div>\n')
+
+
 def _edition_section(v: dict, ed: dict, now: dt.datetime) -> str:
     name = f"{v['name']} {ed['year']}"
     when = _fmt_range(ed["start"], ed["end"]) if ed["start"] else "Dates not announced"
     meta = f"{when} · {ed['location'] or 'location not announced'}" + (f" · {ed['format']}" if ed.get("format") else "")
-    events = sorted((e for e in v["events"] if e["edition"] == ed["year"] and e["type"] != "conference"),
-                    key=lambda e: e["at"] if "at" in e else dt.datetime.combine(e["start"], dt.time(), dt.timezone.utc))
-    rows = []
-    for e in events:
-        label = PAGE_PHASES[e["type"]] + (f" ({e['round']})" if e["round"] else "")
-        est = ' <span class="est">estimated</span>' if e["estimated"] and not ed["estimated"] else ""
-        note = f'<span class="note">{h(e["note"])}</span>' if e.get("note") and e["type"] in ("paper", "abstract") else ""
-        if "at" in e:
-            past = e["at"] < now
-            left = f'<td class="left" data-t="{int(e["at"].timestamp() * 1000)}">{"passed" if past else ""}</td>'
-            date = h(_deadline_text(e))
-        else:
-            past = e["end"] < now.date()
-            start_ms = int(dt.datetime.combine(e["start"], dt.time(), dt.timezone.utc).timestamp() * 1000)
-            left = ('<td class="left">passed</td>' if past else '<td class="left">under way</td>' if e["start"] <= now.date()
-                    else f'<td class="left" data-t="{start_ms}"></td>')
-            date = h(_fmt_range(e["start"], e["end"]))
-        rows.append(f'<tr{" class=past" if past else ""}><th>{h(label)}{est}{note}</th><td>{date}</td>{left}</tr>')
-    if not rows:
-        rows.append('<tr><th>Deadlines</th><td>Not announced yet</td><td class="left"></td></tr>')
+    events = [e for e in v["events"] if e["edition"] == ed["year"]]
+    conf = next((e for e in events if e["type"] == "conference"), None)
+    phases = sorted((e for e in events if e["type"] != "conference"), key=lambda e: _span(e)[0])
+    rounds = list(dict.fromkeys(e["round"] for e in phases))  # in the order of their first date
+
+    def group(rnd) -> str:
+        """The rows of one round. A named round (KDD's cycles, SIGMOD's rounds) gets a heading that
+        carries its note; an unnamed one shows the note under the date of its paper deadline."""
+        rows = [e for e in phases if e["round"] == rnd]
+        est = rows[0]["estimated"] and not ed["estimated"]
+        note = f'<span class="note">{h(rows[0]["note"])}</span>' if rows[0]["note"] else ""
+        out = []
+        if rnd:
+            tag = ' <span class="est-tag">estimated</span>' if est else ""
+            out.append(f'<tr class="rh"><th colspan="3">{h(rnd)}{tag}{note}</th></tr>')
+        holder = next((e for e in rows if e["type"] == "paper"), rows[0])
+        out += [_date_row(e, now, note if not rnd and e is holder else "", est and not rnd) for e in rows]
+        return "\n".join(out)
+
+    # with several rounds, those whose every date has passed fold away, so the page starts at what is still open
+    done = [r for r in rounds if all(_span(e)[1] < now for e in phases if e["round"] == r)] if len(rounds) > 1 else []
+    folded = ""
+    if done:
+        label = done[0] if len(done) == 1 else f"{done[0]} and {done[1]}" if len(done) == 2 else f"{done[0]} to {done[-1]}"
+        folded = (f'<details class="pastr"><summary>{h(label)}: all dates passed</summary>\n<table class="dates"><tbody>\n'
+                  + "\n".join(group(r) for r in done) + '\n</tbody></table>\n</details>\n')
+
+    body = [group(r) for r in rounds if r not in done]
+    if not phases and not v["rolling"]:  # a monthly venue's deadlines are in the section above
+        body.append('<tr><th><span class="ic"></span>Deadlines</th><td>Not announced yet</td><td class="left"></td></tr>')
+    if len(rounds) > 1 or (rounds and rounds[0]):
+        body.append('<tr class="gap"><td colspan="3"></td></tr>')  # sets the conference apart from the last round
+    body.append(_date_row(conf, now) if conf else
+                '<tr><th><span class="ic"><i class="sw bar conf"></i></span>Conference</th><td>Dates not announced</td><td class="left"></td></tr>')
+
     if ed["estimated"]:
-        src = (f"Not announced yet. These dates are estimated from {h(v['name'])} {ed.get('based_on') or ed['year'] - 1}, "
-               "shifted forward by a year, and will be replaced by the official ones.")
+        base = ed.get("based_on") or ed["year"] - 1
+        gap = ed["year"] - base
+        src = (f"Not announced yet. These dates are estimated from {h(v['name'])} {base}, shifted forward by "
+               f"{'a year' if gap == 1 else f'{gap} years'}, and will be replaced by the official ones.")
+        site, site_name = v["url"], v["name"]
     else:
-        checked = f", checked on {ed['last_verified']:%b} {ed['last_verified'].day}, {ed['last_verified'].year}" if ed["last_verified"] else ""
-        src = f'Dates from the <a href="{h(ed["source"] or ed["url"] or v["url"])}">official {h(v["name"])} page</a>{checked}.'
+        src = (f"The dates marked estimated are those of {h(v['name'])} {ed.get('based_on') or ed['year'] - 1}, shifted forward."
+               if any(e["estimated"] for e in phases) else "")
         if ed.get("notes"):
-            src += f" {h(ed['notes'])}"
+            src = f"{src} {h(ed['notes'])}".strip()
+        site, site_name = (ed["url"], name) if ed["url"] else (v["url"], v["name"])
+    links = f'<a class="lnk" href="{h(site)}" {NEW_TAB}>{h(site_name)} website {ARROW}</a>'
+    if ed.get("cfp_url") and ed["cfp_url"] != site:
+        links += f'<a class="lnk" href="{h(ed["cfp_url"])}" {NEW_TAB}>Call for papers {ARROW}</a>'
+
     tag = ' <span class="est-tag">estimated</span>' if ed["estimated"] else ""
-    return (f'<section class="ved" id="{ed["year"]}">\n<h2>{h(name)}{tag}</h2>\n<p class="meta">{h(meta)}</p>\n'
-            f'<table class="dates"><tbody>\n' + "\n".join(rows) + f'\n</tbody></table>\n<p class="src">{src}</p>\n</section>')
+    return (f'<section class="ved" id="{ed["year"]}">\n'
+            f'<div class="vedhead"><div><h2>{h(name)}{tag}</h2>\n<p class="meta">{h(meta)}</p></div>\n'
+            f'<p class="vlinks">{links}</p></div>\n'
+            f'{_mini_timeline(v, ed, events, now)}{folded}'
+            '<table class="dates"><tbody>\n' + "\n".join(body) + '\n</tbody></table>\n' + (f'<p class="src">{src}</p>\n' if src else "") + '</section>')
 
 
 def _rolling_section(v: dict, now: dt.datetime) -> str:
     """Monthly venues (VLDB) have a deadline rule instead of rounds."""
     r = v["rolling"]
     dates = [d for d in r["dates"] if d > now][:6]
-    rows = "\n".join(f'<tr><th>Submission deadline</th><td>{h(f"{d:%a}, {d:%b} {d.day}, {d.year}, {d:%H:%M} {d.tzname()}")}</td>'
-                     f'<td class="left" data-t="{int(d.timestamp() * 1000)}"></td></tr>' for d in dates)
+    rows = "\n".join(f'<tr><th><span class="ic"><i class="sw dia"></i></span>Submission deadline</th>'
+                     f'<td>{d:%a}, {d:%b} {d.day}, {d.year} <span class="tm">{d:%H:%M} {h(d.tzname())}</span></td>'
+                     f'<td class="left" data-t="{ms(d)}" data-e="{ms(d)}" data-act></td></tr>' for d in dates)
     note = f'<p class="src">{h(r["note"])}</p>' if r.get("note") else ""
-    return (f'<section class="ved">\n<h2>Rolling submissions</h2>\n<p class="meta">{h(r["label"])}</p>\n'
+    return (f'<section class="ved">\n<div class="vedhead"><div><h2>Rolling submissions</h2>\n<p class="meta">{h(r["label"])}</p></div></div>\n'
             f'<table class="dates"><tbody>\n{rows}\n</tbody></table>\n{note}\n</section>')
 
 
-def venue_page(v: dict, venues: list[dict], now: dt.datetime, css_tag: str) -> str:
+def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str:
     eds = _page_editions(v, now)
     years = " and ".join(str(ed["year"]) for ed in eds[:2])
     url = f"{SITE_URL}{v['id']}/"
@@ -219,7 +339,8 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, css_tag: str) -> s
             bits.append(f"{v['name']} {e['edition']} {label} {e['at']:%b} {e['at'].day}, {e['at'].year} {e['tz']}"
                         + (" (estimated)" if e["estimated"] else ""))
     main = next((ed for ed in eds if ed["start"]), eds[0])
-    if v["rolling"] and "rounds" not in v["rolling"]:
+    monthly = bool(v["rolling"]) and "rounds" not in v["rolling"]
+    if monthly:
         nxt = next((d for d in v["rolling"]["dates"] if d > now), None)
         if nxt:
             bits.insert(0, f"{v['name']} monthly submission deadline, next {nxt:%b} {nxt.day}, {nxt.year}")
@@ -230,19 +351,21 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, css_tag: str) -> s
         f"Deadlines and review dates of the {v['full_name']} from its official pages, with estimates marked."
 
     sections = [_edition_section(v, ed, now) for ed in eds]
-    if v["rolling"] and "rounds" not in v["rolling"]:
+    if monthly:
         sections.insert(0, _rolling_section(v, now))
 
     ics = f"{SITE_URL}ics/{v['id']}.ics"
     webcal = "webcal:" + ics.split(":", 1)[1]
-    cal = (f'<section class="vsec">\n<h2>Add {h(v["name"])} to your calendar</h2>\n'
-           f'<p><a href="https://calendar.google.com/calendar/r?cid={urllib.parse.quote(webcal, safe="")}">Google Calendar</a> · '
-           f'<a href="{h(webcal)}">Apple Calendar or Outlook</a> · <a href="{h(ics)}" download>Download the .ics file</a></p>\n'
+    cal = (f'<section class="vsec">\n<h2>Add {h(v["name"])} to your calendar</h2>\n<p class="vbtns">'
+           f'<a class="lnk" href="https://calendar.google.com/calendar/r?cid={urllib.parse.quote(webcal, safe="")}" {NEW_TAB}>Google Calendar</a>'
+           f'<a class="lnk" href="{h(webcal)}">Apple Calendar or Outlook</a>'
+           f'<a class="lnk" href="{h(ics)}" download>Download .ics</a></p>\n'
            '<p class="small">A subscription updates itself when dates change or are announced.</p>\n</section>')
     others = [o for o in venues if o["area"] == v["area"] and o["id"] != v["id"]]
-    related = (f'<section class="vsec">\n<h2>Other {h(v["area_label"])} conferences</h2>\n<p>'
-               + " · ".join(f'<a href="../{o["id"]}/">{h(o["name"])}</a>' for o in others)
-               + '</p>\n<p>All 37 conferences on one timeline: <a href="../">ML Deadlines</a></p>\n</section>') if others else ""
+    home = f'<p><a class="btn" href="../">All conferences on one timeline <span aria-hidden="true">→</span></a></p>'
+    related = (f'<section class="vsec">\n<h2>Other {h(v["area_label"])} conferences</h2>\n<p class="vbtns">'
+               + "".join(f'<a class="lnk" href="../{o["id"]}/">{h(o["name"])}</a>' for o in others) + f'</p>\n{home}\n</section>'
+               ) if others else f'<section class="vsec">\n<h2>More conferences</h2>\n{home}\n</section>'
 
     # schema.org events for announced editions with a known place, which search engines can read
     ld = []
@@ -262,7 +385,7 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, css_tag: str) -> s
     ld_html = (f'<script type="application/ld+json">{json.dumps(ld if len(ld) > 1 else ld[0]).replace("</", "<\\/")}</script>\n'
                if ld else "")
 
-    series = f" {h(v['notes'])}" if v.get("notes") else ""
+    series = f'\n<p class="vnote">{h(v["notes"])}</p>' if v.get("notes") else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -280,23 +403,28 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, css_tag: str) -> s
 <meta property="og:image" content="{SITE_URL}og.png">
 <meta name="twitter:card" content="summary_large_image">
 {FONTS}
-<link rel="stylesheet" href="../style.css?v={css_tag}">
+<link rel="stylesheet" href="../style.css?v={tags['style.css']}">
 {ld_html}</head>
 <body>
 <div class="wrap vpage">
-<nav class="crumbs"><a href="../">ML Deadlines</a> <span aria-hidden="true">›</span> {h(v['name'])}</nav>
+<nav class="vnav" aria-label="ML Deadlines">
+<a class="back" href="../"><span aria-hidden="true">←</span> All conferences</a>
+<a class="brand" href="../">ML Deadlines</a>
+</nav>
 <header class="vhead">
-<h1>{h(v['name'])} {years} deadlines and dates</h1>
-<p class="tagline">{h(v['full_name'])}. {h(v['area_label'])}, {h(_rank_text(v))}.{series}</p>
+<h1>{h(v['name'])}</h1>
+<p class="tagline">{h(v['full_name'])}</p>{series}
 </header>
 {chr(10).join(sections)}
+<div class="vgrid">
 {cal}
 {related}
+</div>
 <footer><span>Every date comes from the conference's official page. Data updated {now:%b} {now.day}, {now.year}.</span>
 <a href="{REPO_URL}/issues/new?template=update-dates.yml">Report a wrong date</a>
 <a href="{REPO_URL}">Source on GitHub</a></footer>
 </div>
-{DAYS_LEFT}
+<script src="../page.js?v={tags['page.js']}"></script>
 {GOATCOUNTER}
 </body>
 </html>
@@ -411,14 +539,14 @@ def build(now: dt.datetime) -> int:
     page = page.replace('<main id="view"></main>', f'<main id="view">\n{static_html(venues, now)}\n</main>')
     page = page.replace('<nav id="confnav"></nav>', conference_nav(venues))
     # version tags make browsers fetch changed assets instead of a cached copy
-    tags = {asset: hashlib.sha1((SITE_DIR / asset).read_bytes()).hexdigest()[:8] for asset in ("style.css", "app.js")}
-    for asset, tag in tags.items():
-        page = page.replace(f'"{asset}"', f'"{asset}?v={tag}"')
+    tags = {asset: hashlib.sha1((SITE_DIR / asset).read_bytes()).hexdigest()[:8] for asset in ("style.css", "app.js", "page.js")}
+    for asset in ("style.css", "app.js"):
+        page = page.replace(f'"{asset}"', f'"{asset}?v={tags[asset]}"')
     (DIST / "index.html").write_text(page)
     for v in venues:
         (DIST / v["id"]).mkdir()
-        (DIST / v["id"] / "index.html").write_text(venue_page(v, venues, now, tags["style.css"]))
-    for asset in ("style.css", "app.js", "favicon.svg", "og.png"):
+        (DIST / v["id"] / "index.html").write_text(venue_page(v, venues, now, tags))
+    for asset in ("style.css", "app.js", "page.js", "favicon.svg", "og.png"):
         shutil.copy(SITE_DIR / asset, DIST / asset)
     (DIST / ".nojekyll").write_text("")
     (DIST / "sitemap.xml").write_text(

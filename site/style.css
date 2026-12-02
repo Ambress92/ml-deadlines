@@ -181,28 +181,92 @@ button:focus-visible,select:focus-visible,[tabindex]:focus-visible,input:focus-v
 .confnav span{margin-right:6px}
 .confnav a{color:var(--ink); margin-right:10px; text-decoration:none; border-bottom:1px solid var(--line)}
 .confnav a:hover{color:var(--accent); border-bottom-color:var(--accent)}
-/* conference pages (<id>/index.html): one edition per card, dates as a table */
+/* conference pages (<id>/index.html): a way back to the timeline, the title, then one card per edition */
 .vpage{max-width:880px}
-.crumbs{font-size:13px; color:var(--muted)}
-.crumbs a{color:var(--muted)}
-.crumbs a:hover{color:var(--accent)}
+.vnav{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.vnav .back{display:inline-flex; align-items:center; gap:8px; font:600 14px var(--sans); color:var(--ink); background:var(--surface-2); border-radius:8px; padding:9px 14px 9px 12px; text-decoration:none}
+.vnav .back:hover{background:var(--accent-soft)}
+.vnav .brand{font:800 19px var(--display); letter-spacing:-.02em; color:var(--ink); text-decoration:none}
+.vnav .brand:hover{color:var(--accent)}
 header.vhead{flex-direction:column; align-items:flex-start; gap:8px}
+.vnote{margin:0; font-size:13px; color:var(--muted)}
 .ved{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:18px 20px}
+.vedhead{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px 16px}
 .ved h2,.vsec h2{font-family:var(--display); font-weight:700; font-size:19px; margin:0; display:flex; align-items:center; gap:8px}
-.ved .meta{color:var(--muted); margin:4px 0 12px}
-.dates{width:100%; border-collapse:collapse}
-.dates th{text-align:left; font-weight:600; padding:9px 14px 9px 0; vertical-align:top; width:36%}
-.dates td{padding:9px 0; font-family:var(--mono); font-size:13px; vertical-align:top}
-.dates td.left{text-align:right; color:var(--muted); white-space:nowrap; padding-left:12px}
+.ved .meta{color:var(--muted); margin:4px 0 0}
+.vlinks,.vbtns{display:flex; flex-wrap:wrap; gap:8px; margin:0}
+.lnk{font:600 12.5px var(--sans); color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:6px 10px; text-decoration:none; white-space:nowrap}
+.lnk:hover{color:var(--accent); border-color:var(--accent)}
+/* an edition's dates as on the home page's timeline: month labels, then one strip with the same shapes */
+.mini{position:relative; margin:16px 0 0; border:1px solid var(--line); border-radius:8px}
+.mini.has-now{margin-bottom:18px}  /* room for the "today" caption below the strip */
+.mini-axis{position:relative; z-index:1; height:24px; border-bottom:1px solid var(--line); overflow:hidden; border-radius:7px 7px 0 0}
+.mini-axis .mo{top:4px; margin-left:1px; background:var(--surface)}  /* a label wider than its month covers the next month's line */
+.mini-track{height:40px}
+.mini>.ln,.mini>.now{position:absolute; top:0; bottom:0; width:1px; background:var(--line)}
+.mini>.now{top:25px; width:2px; margin-left:-1px; background:var(--today); z-index:3}  /* starts below the month labels */
+.mini .past{opacity:.45}  /* less faded than on the home page: here most of a strip can be in the past */
+.mini>.today{position:absolute; top:calc(100% + 3px); transform:translateX(-50%); font:600 10px var(--mono); color:var(--today)}
+.mini>.today.l{transform:none}
+.mini>.today.r{transform:translateX(-100%)}
+/* every month has a label, in the form that fits. A strip of up to 9 months has room for "Jul 2026 ... Jan 2027".
+   Longer ones (.mid up to 12 months, .long beyond) put the year in January's place ("Dec 2027 Feb") when
+   they run out of room; narrow screens drop the years and mark January in bold, as the home page does on
+   phones, then keep only the initials */
+@media (min-width:681px){.mini.long .mo:not(.jan) .yr,.mini.long .mo.jan .m{display:none}}
+@media (min-width:681px) and (max-width:900px){.mini.mid .mo:not(.jan) .yr,.mini.mid .mo.jan .m{display:none}}
+@media (max-width:680px){.mini .yr{display:none}}
+@media (max-width:499px){.mini.long .r{display:none}}
+@media (max-width:349px){.mini.mid .r{display:none}}
+/* the dates: phase, date, how far away. The table is 10px wider than the card's text on each side, so a
+   highlighted row has room around its text */
+.dates{width:calc(100% + 20px); margin:12px -10px 0; border-collapse:separate; border-spacing:0; table-layout:fixed}
+.dates th{text-align:left; font-weight:600; padding:10px 14px 10px 10px; vertical-align:top; width:38%}
+.dates td{padding:10px 0; font-family:var(--mono); font-size:13px; vertical-align:top}
+.dates td.left{width:24%; text-align:right; color:var(--muted); white-space:nowrap; padding:10px 10px 10px 12px}
 .dates tr+tr>*{border-top:1px solid var(--line)}
-.dates tr.past{color:var(--muted)}
+.dates .ic{display:inline-flex; width:20px; height:12px; align-items:center; justify-content:center; margin-right:10px}
+.sw.reb{background:var(--rebuttal); height:5px}
+.sw.conf{background:var(--conf)}
+.dates .sw.est{opacity:.55}
+.dates .tm{color:var(--muted)}
+.dates .local{display:block; font-size:12px; color:var(--muted); margin-top:2px}
+.dates .note{display:block; font:400 12.5px var(--sans); color:var(--muted); margin-top:3px}
+.dates .est{font:400 12px var(--sans); color:var(--faint); margin-left:6px}
+.dates tr.past{opacity:1; color:var(--muted)}  /* .past fades the timeline's marks; passed rows stay readable */
 .dates tr.past th{font-weight:500}
-.dates .note{display:block; font-weight:400; font-size:12.5px; color:var(--muted); margin-top:2px}
-.dates .est{font-weight:400; color:var(--faint)}
+.dates tr.past .sw{opacity:.4}
+.dates tr.past td.left{color:var(--faint)}
+.dates td.left.soon{color:var(--soon)}
+.dates td.left.urgent{color:var(--urgent)}
+/* the next date */
+.dates tr.next>*{background:var(--accent-soft)}
+.dates tr.next>*,.dates tr.next+tr>*{border-top-color:transparent}
+.dates tr.next>:first-child{border-radius:8px 0 0 8px}
+.dates tr.next>:last-child{border-radius:0 8px 8px 0}
+.dates tr.next td.left{font-weight:600}
+.dates tr.next td.left:not(.soon):not(.urgent){color:var(--ink)}
+/* a named round's heading, and the gap that sets the conference apart from the last round */
+.dates tr.rh th{padding:18px 10px 6px; font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); border-top:0}
+.dates tr.rh:first-child th{padding-top:6px}
+.dates tr.rh .note{display:inline; margin:0 0 0 10px; text-transform:none; letter-spacing:0; font:400 12.5px var(--sans)}
+.dates tr.rh .est-tag{margin-left:8px}
+.dates tr.gap td{padding:0; height:10px}
+.dates tr.gap+tr>*{border-top:0}
+.pastr{margin:14px 0 0}
+.pastr summary{cursor:pointer; font-size:13px; color:var(--muted)}
+.pastr summary:hover{color:var(--accent)}
+.pastr .dates{margin-top:6px}
+.pastr+.dates{margin-top:4px}
 .ved .src{font-size:13px; color:var(--muted); margin:12px 0 0}
-.ved .src a,.vsec a{color:var(--accent)}
-.vsec p{margin:6px 0 0}
+.ved .src a{color:var(--accent)}
+/* below the editions: calendar links, and the way on to other conferences */
+.vgrid{display:grid; grid-template-columns:1fr 1fr; gap:22px}
+.vsec{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:18px 20px; display:flex; flex-direction:column; align-items:flex-start; gap:12px}
+.vsec h2{font-size:16px}
+.vsec p{margin:0}
 .vsec .small{font-size:12.5px; color:var(--muted)}
+a.btn{display:inline-block; text-decoration:none}
 footer{display:flex; flex-wrap:wrap; gap:6px 18px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:16px}
 footer a{color:var(--ink)}
 footer a:hover{color:var(--accent)}
@@ -232,12 +296,19 @@ footer a:hover{color:var(--accent)}
   .wrap{padding-inline:14px}
   .tagline{display:none}  /* phones show only the title */
   .vhead .tagline{display:block}  /* conference pages keep the full name */
-  /* conference pages: each date row stacks its label above the date */
+  .vgrid{grid-template-columns:1fr}
+  /* conference pages: each date row puts the phase and how far away it is on one line, the date below */
   .dates tr{display:grid; grid-template-columns:1fr auto}
-  .dates th{grid-column:1 / -1; width:auto; padding-bottom:0}
-  .dates td{padding-top:2px}
+  .dates th{grid-area:1 / 1; width:auto; padding-bottom:0}
+  .dates td.left{grid-area:1 / 2; width:auto; padding-bottom:0}
+  .dates td:nth-child(2){grid-area:2 / 1 / 3 / 3; padding:2px 10px 10px 40px}  /* under the phase, after its icon */
+  .dates tr.rh th,.dates tr.gap td{grid-area:1 / 1 / 2 / 3}
   .dates tr+tr>*{border-top:0}
-  .dates tr+tr th{border-top:1px solid var(--line)}
+  .dates tr+tr th,.dates tr+tr td.left,.dates tr.gap td{border-top:1px solid var(--line)}
+  .dates tr.next th,.dates tr.next td.left,.dates tr.next+tr th,.dates tr.next+tr td.left,.dates tr.gap+tr th,.dates tr.gap+tr td.left,.dates tr.rh th{border-top-color:transparent}
+  .dates tr.next>:first-child{border-radius:8px 0 0 0}
+  .dates tr.next>:nth-child(2){border-radius:0 0 8px 8px}
+  .dates tr.next>:last-child{border-radius:0 8px 0 0}
   /* the strip stacks: one block per venue, with its name and calendar button on the first line */
   .rolling{display:flex; flex-direction:column; align-items:stretch; gap:10px}
   .rolling .lbl:empty{display:none}
