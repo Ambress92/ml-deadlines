@@ -179,16 +179,21 @@ def _date_row(e: dict, now: dt.datetime, note: str = "", est: bool = False) -> s
     page.js fills in the last cell in the reader's browser, so a page never shows a stale count."""
     t0, t1 = _span(e)
     past = t1 < now
+    # an estimated date starts with a tilde, as on the home page, and has no weekday: it is last year's
+    # date moved forward, so only the day and the time of day are likely to hold
+    est_mark = "~" if e["estimated"] else ""
     if "at" in e:
         at = e["at"]
-        date = f'{at:%a}, {at:%b} {at.day}, {at.year} <span class="tm">{at:%H:%M} {h(e["tz"])}</span>'
+        day = f"{at:%b} {at.day}, {at.year}" if e["estimated"] else f"{at:%a}, {at:%b} {at.day}, {at.year}"
+        date = f'{est_mark}{day} <span class="tm">{at:%H:%M} {h(e["tz"])}</span>'
     else:
-        date = h(_fmt_range(e["start"], e["end"]))
+        date = est_mark + h(_fmt_range(e["start"], e["end"]))
     state = "passed" if past else "under way" if t0 <= now else ""
     icon = PAGE_ICONS[e["type"]] + (" est" if e["estimated"] else "")
     row = '<tr class="past">' if past else "<tr>"
     mark = ' <span class="est">estimated</span>' if est else ""
     act = " data-act" if e["type"] in ACTIONABLE else ""
+    act += " data-est" if e["estimated"] else ""
     return (f'{row}<th><span class="ic"><i class="sw {icon}"></i></span>{PAGE_PHASES[e["type"]]}{mark}</th>'
             f'<td>{date}{note}</td><td class="left" data-t="{ms(t0)}" data-e="{ms(t1)}"{act}>{state}</td></tr>')
 
@@ -257,7 +262,7 @@ def _mini_timeline(v: dict, ed: dict, events: list[dict], now: dt.datetime) -> s
 
 def _edition_section(v: dict, ed: dict, now: dt.datetime) -> str:
     name = f"{v['name']} {ed['year']}"
-    when = _fmt_range(ed["start"], ed["end"]) if ed["start"] else "Dates not announced"
+    when = (("~" if ed["estimated"] else "") + _fmt_range(ed["start"], ed["end"])) if ed["start"] else "Dates not announced"
     meta = f"{when} · {ed['location'] or 'location not announced'}" + (f" · {ed['format']}" if ed.get("format") else "")
     events = [e for e in v["events"] if e["edition"] == ed["year"]]
     conf = next((e for e in events if e["type"] == "conference"), None)
