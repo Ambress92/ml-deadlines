@@ -265,14 +265,13 @@
           const a = pct(day(e.start).getTime() - 12 * 36e5), b = pct(endOfDay(e.end));
           if (b < nowX || a > 100) return;
           const isConf = e.type === "conference";
-          const prefix = isConf && e.edition !== ed.year ? `${v.name} ${e.edition}, ` : "";
           const loc = e.location || "location TBA", city = e.city || "location TBA";
           marks += `<span class="band ${isConf ? "conf" : "rebuttal"}${cls(e)}" style="left:${clamp(a)}%;width:${clamp(b) - clamp(a)}%" ${tip(`${isConf ? `${v.name} ${e.edition}` : phaseName(e)}\n${rangeText(e.start, e.end)}${isConf ? "\n" + loc : ""}${e.estimated ? "\nEstimated" : ""}`)}></span>`;
           if (isConf) {
             const narrow = narrowQuery.matches;
             // the block is at least 6px wide (a conference ending today), so the label starts after that
             const pos = b < (narrow ? 72 : 82) ? `left:calc(max(${clamp(b)}%, ${clamp(a)}% + 6px) + 5px)` : `right:calc(${100 - clamp(a)}% + 5px)`;
-            const text = narrow ? (e.city || "TBA").split(" / ")[0] : prefix + rangeText(e.start, e.end) + " · " + city;
+            const text = narrow ? (e.city || "TBA").split(" / ")[0] : rangeText(e.start, e.end) + " · " + city;
             marks += `<span class="clabel${cls(e)}" style="${pos}">${esc(text)}</span>`;
           }
           return;
