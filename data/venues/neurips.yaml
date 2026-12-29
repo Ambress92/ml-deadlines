@@ -4,7 +4,6 @@ area: ml
 rank: A*
 url: https://neurips.cc
 edition_url_pattern: https://neurips.cc/Conferences/{year}
-notes: NeurIPS 2027 will be in Europe; the city is not announced (neurips.cc/Conferences/FutureMeetings).
 editions:
   - year: 2026
     url: https://neurips.cc/Conferences/2026
@@ -23,3 +22,8 @@ editions:
         rebuttal: [2026-07-27, 2026-08-03]
         notification: 2026-09-24
         camera_ready: 2026-11-06
+  - year: 2027
+    source: https://neurips.cc/Conferences/FutureMeetings
+    last_verified: 2026-12-29
+    location: {city: London, country: UK}
+    notes: London was announced at the NeurIPS 2026 closing session; the NeurIPS website still says only "Europe". Dates not announced yet.
