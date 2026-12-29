@@ -329,14 +329,24 @@ def _shifted_rounds(src: dict, years: int) -> list[dict]:
 
 def with_estimate(v: dict, now: dt.datetime) -> list[dict]:
     """Editions of `v` with estimates filled in. An announced edition that
-    has no rounds yet gets the previous edition's rounds, shifted. If every
+    has no rounds or no conference dates yet gets those of the previous
+    edition, shifted. If every
     submission deadline of the latest edition has passed, an estimated next
     edition is added."""
     editions = [copy.deepcopy(e) for e in sorted(v["editions"], key=lambda e: e["year"])]
     if v.get("rolling"):
         return editions
     for i, ed in enumerate(editions):
-        if ed.get("rounds") or i == 0:
+        if i == 0:
+            continue
+        if not ed.get("start"):
+            prev = next((p for p in reversed(editions[:i]) if p.get("start")), None)
+            if prev:
+                delta = dt.timedelta(weeks=52 * (ed["year"] - prev["year"]))
+                ed["start"], ed["end"] = parse_date(prev["start"]) + delta, parse_date(prev["end"]) + delta
+                ed["dates_estimated"] = True
+                ed["based_on"] = prev["year"]
+        if ed.get("rounds"):
             continue
         prev = next((p for p in reversed(editions[:i]) if p.get("rounds")), None)
         if prev:
@@ -407,6 +417,7 @@ def resolve(v: dict, now: dt.datetime) -> dict:
             "start": ed.get("start") and parse_date(ed["start"]),
             "end": ed.get("end") and parse_date(ed["end"]),
             "estimated": est_ed,
+            "dates_estimated": est_ed or ed.get("dates_estimated", False),  # the conference dates
             "based_on": ed.get("based_on"),
             "last_verified": ed.get("last_verified") and parse_date(ed["last_verified"]),
             "source": ed.get("source"),
@@ -424,7 +435,7 @@ def resolve(v: dict, now: dt.datetime) -> dict:
                                "start": parse_date(rnd["rebuttal"][0]),
                                "end": parse_date(rnd["rebuttal"][1])})
         if ed.get("start"):
-            events.append({"edition": ed["year"], "round": None, "estimated": est_ed, "note": None,
+            events.append({"edition": ed["year"], "round": None, "estimated": est_ed or ed.get("dates_estimated", False), "note": None,
                            "type": "conference", "location": loc, "city": city,
                            "start": parse_date(ed["start"]), "end": parse_date(ed["end"])})
     out = {k: v.get(k) for k in ("id", "name", "full_name", "area", "rank", "url")}

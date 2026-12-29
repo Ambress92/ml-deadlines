@@ -63,8 +63,9 @@ def to_json(venues: list[dict], now: dt.datetime) -> dict:
             events.append(item)
         editions = [
             {**{k: e[k] for k in ("year", "url", "cfp_url", "location", "city", "format", "estimated", "based_on", "source", "notes")},
-             "start": e["start"] and e["start"].isoformat(),
-             "end": e["end"] and e["end"].isoformat(),
+             # an announced edition whose dates are estimated has them only in its conference event, which
+             # is marked as estimated, so that no reader of data.json takes them for official ones
+             **{k: e[k].isoformat() if e[k] and (e["estimated"] or not e["dates_estimated"]) else None for k in ("start", "end")},
              "last_verified": e["last_verified"] and e["last_verified"].isoformat()}
             for e in v["editions"] if e["year"] in keep
         ]
@@ -104,7 +105,7 @@ def static_html(venues: list[dict], now: dt.datetime) -> str:
             parts.append(v["rolling"]["label"].lower())
         if conf:
             where = f", {conf['location']}" if conf["location"] else ""
-            parts.append(f"conference {_fmt_range(conf['start'], conf['end'])}{where}")
+            parts.append(f"conference {_fmt_range(conf['start'], conf['end'])}{where}{' (estimated)' if conf['estimated'] else ''}")
         year = subs[0]["edition"] if subs else (conf["edition"] if conf else v["editions"][-1]["year"])
         rank = f"{v['rank']}, " if v["rank"] in BADGE_RANKS else ""
         rows.append((subs[0]["at"] if subs else now + dt.timedelta(days=4000),
@@ -266,7 +267,7 @@ def _mini_timeline(v: dict, ed: dict, events: list[dict], now: dt.datetime, from
 
 def _edition_section(v: dict, ed: dict, now: dt.datetime) -> str:
     name = f"{v['name']} {ed['year']}"
-    when = (("~" if ed["estimated"] else "") + _fmt_range(ed["start"], ed["end"])) if ed["start"] else "Dates not announced"
+    when = (("~" if ed["dates_estimated"] else "") + _fmt_range(ed["start"], ed["end"])) if ed["start"] else "Dates not announced"
     meta = f"{when} · {ed['location'] or 'location not announced'}" + (f" · {ed['format']}" if ed.get("format") else "")
     events = [e for e in v["events"] if e["edition"] == ed["year"]]
     conf = next((e for e in events if e["type"] == "conference"), None)
@@ -300,7 +301,7 @@ def _edition_section(v: dict, ed: dict, now: dt.datetime) -> str:
         body.append('<tr><th><span class="ic"></span>Deadlines</th><td>Not announced yet</td><td class="left"></td></tr>')
     if len(rounds) > 1 or (rounds and rounds[0]):
         body.append('<tr class="gap"><td colspan="3"></td></tr>')  # sets the conference apart from the last round
-    body.append(_date_row(conf, now) if conf else
+    body.append(_date_row(conf, now, "", conf["estimated"] and not ed["estimated"]) if conf else
                 '<tr><th><span class="ic"><i class="sw bar conf"></i></span>Conference</th><td>Dates not announced</td><td class="left"></td></tr>')
 
     if ed["estimated"]:
@@ -311,7 +312,7 @@ def _edition_section(v: dict, ed: dict, now: dt.datetime) -> str:
         site, site_name = v["url"], v["name"]
     else:
         src = (f"The dates marked estimated are those of {h(v['name'])} {ed.get('based_on') or ed['year'] - 1}, shifted forward."
-               if any(e["estimated"] for e in phases) else "")
+               if any(e["estimated"] for e in events) else "")
         if ed.get("notes"):
             src = f"{src} {h(ed['notes'])}".strip()
         site, site_name = (ed["url"], name) if ed["url"] else (v["url"], v["name"])
@@ -377,12 +378,12 @@ def _description(v: dict, eds: list[dict], now: dt.datetime) -> str:
     conference = ""
     conf = next((ed for ed in eds if ed["start"] and ed["end"] >= now.date()), None)
     where = f" in {conf['location']}" if conf and conf["location"] else ""
-    official_first = conf and not conf["estimated"] and sub and sub["estimated"]
+    official_first = conf and not conf["dates_estimated"] and sub and sub["estimated"]
     if conf:
         # "Conference ..." only right after a deadline of the same edition, which already names it
         same = sub and sub["edition"] == conf["year"] and not monthly and not official_first
         lead = "Conference" if same else f"{v['name']} {conf['year']} takes place"
-        conference = f"{lead} {_fmt_range(conf['start'], conf['end'])}{where}" + (" (estimated)" if conf["estimated"] else "")
+        conference = f"{lead} {_fmt_range(conf['start'], conf['end'])}{where}" + (" (estimated)" if conf["dates_estimated"] else "")
 
     bits = [b for b in ((conference, deadline) if official_first else (deadline, conference)) if b]
     if not bits:
@@ -421,7 +422,7 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
     image = f"{SITE_URL}og/{v['id']}.png" if card else f"{SITE_URL}og.png"
     ld = []
     for ed in eds:
-        if ed["estimated"] or not ed["start"] or not ed["location"]:
+        if ed["dates_estimated"] or not ed["start"] or not ed["location"]:
             continue
         item = {"@context": "https://schema.org", "@type": "Event", "name": f"{v['name']} {ed['year']}",
                 "description": f"{v['full_name']} {ed['year']}", "startDate": ed["start"].isoformat(),

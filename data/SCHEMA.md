@@ -64,4 +64,4 @@ strip:
 The build fills gaps in two ways, and marks everything it fills as estimated on the site and in the calendars:
 
 - If every submission deadline of the latest edition has passed, it adds the next edition (`every_years` later). Its rounds and conference dates are shifted by whole weeks, so deadlines keep their weekday, and the location is left empty.
-- If an announced edition has no rounds yet, it copies the rounds of the previous edition, shifted in the same way.
+- If an announced edition has no rounds yet, it copies the rounds of the previous edition, shifted in the same way. The same goes for missing conference dates.

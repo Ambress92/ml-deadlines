@@ -324,7 +324,8 @@
         const title = e.t ? ` title="${esc(`${localFmt.format(new Date(e.t))} your time · ${e.when}`)}"` : "";
         return `<span class="ph${evEnd(e) < now ? " done" : ""}${hl === e ? " is-next" : ""}"${title}>${esc(phaseName(e))} ${esc(when)}</span>`;
       }).join("");
-      const conf = ed.start ? rangeText(ed.start, ed.end) : "dates TBA";
+      const ce = events.find(e => e.edition === ed.year && e.type === "conference");
+      const conf = ce ? (ce.estimated ? "~" : "") + rangeText(ce.start, ce.end) : "dates TBA";
       const estFrom = ed.based_on || ed.year - 1;
       let src = ed.estimated
         ? `Estimated from the ${estFrom} dates; not announced yet.`
