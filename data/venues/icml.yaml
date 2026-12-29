@@ -23,13 +23,13 @@ editions:
     url: https://icml.cc/Conferences/2027
     cfp_url: https://icml.cc/Conferences/2027/CallForPapers
     source: https://icml.cc/Conferences/2027/CallForPapers
-    last_verified: 2026-12-01
+    last_verified: 2026-12-29
     location: {city: Rio de Janeiro, country: Brazil}
     start: 2027-07-31
     end: 2027-08-06
-    notes: The call says ICML will announce updates to the submission process by December 15, 2026. Final decisions are also on https://icml.cc/Conferences/2027/Dates.
+    notes: Final decisions are also on https://icml.cc/Conferences/2027/Dates.
     rounds:
       - abstract: 2027-01-14
         paper: 2027-01-22
         notification: 2027-05-03
-        note: New two-stage review. Papers rejected in the first stage are notified by Feb 23, 2027.
+        note: New two-stage review. Papers rejected in the first stage are notified by Feb 23, 2027. Each paper has a $20 submission fee, due by Jan 28, 2027 (AoE) unless a waiver is granted.

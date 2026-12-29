@@ -21,3 +21,12 @@ editions:
         notification: 2026-08-07
         camera_ready: 2026-08-28
         note: Supplementary material was due with the paper.
+  - year: 2027
+    url: https://bmvc2027.bmva.org/
+    source: https://bmvc2027.bmva.org/dates/
+    last_verified: 2026-12-29
+    location: {city: Bath, country: UK}
+    start: 2027-09-13
+    end: 2027-09-16
+    timezone: UTC
+    notes: The dates page lists the submission and review dates as TBC and says all deadlines are at 23:59 GMT.

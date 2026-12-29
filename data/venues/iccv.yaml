@@ -20,9 +20,16 @@ editions:
         note: Rebuttals were due May 16, 2025.
   - year: 2027
     url: https://iccv.thecvf.com/Conferences/2027
+    cfp_url: https://iccv.thecvf.com/Conferences/2027/CallForPapers
     source: https://iccv.thecvf.com/Conferences/2027/Dates
-    last_verified: 2026-12-01
+    last_verified: 2026-12-29
     location: {city: Hong Kong, country: China}
     start: 2027-10-03
     end: 2027-10-07
-    notes: Call for papers not published yet. One line on the home page still says Oct 2-8; its header and the dates page say Oct 3-7.
+    notes: One line on the home page says Oct 2-8; its header and the dates page say Oct 3-7.
+    rounds:
+      - paper: 2027-03-11
+        rebuttal: [2027-05-05, 2027-05-12]
+        notification: 2027-06-09
+        camera_ready: 2027-07-09
+        note: Paper enrollment closes Mar 4, 2027; supplementary material is due Mar 18, 2027.

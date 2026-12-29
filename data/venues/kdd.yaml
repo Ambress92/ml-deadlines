@@ -9,7 +9,7 @@ editions:
     url: https://kdd2027.kdd.org/
     cfp_url: https://kdd2027.kdd.org/research-track-call-for-papers/
     source: https://kdd2027.kdd.org/research-track-call-for-papers/
-    last_verified: 2026-12-01
+    last_verified: 2026-12-29
     location: {city: San Jose, country: USA}
     start: 2027-08-01
     end: 2027-08-05
@@ -20,9 +20,8 @@ editions:
         rebuttal: [2026-09-29, 2026-10-13]
         notification: 2026-11-14
       - name: Cycle 2
-        estimated: true
-        abstract: 2027-01-31
-        paper: 2027-02-07
-        rebuttal: [2027-04-03, 2027-04-16]
-        notification: 2027-05-15
-        note: Not announced yet. Estimated from KDD 2026 cycle 2 (abstract Feb 1, paper Feb 8, 2026).
+        abstract: 2027-01-18
+        paper: 2027-01-25
+        rebuttal: [2027-03-22, 2027-04-04]
+        notification: 2027-05-03
+        camera_ready: 2027-05-17

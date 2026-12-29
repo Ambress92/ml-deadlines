@@ -20,3 +20,14 @@ editions:
         notification: 2026-08-20
         camera_ready: 2026-08-30
         note: The paper deadline is the ACL Rolling Review (ARR) submission deadline.
+  - year: 2027
+    url: https://2027.emnlp.org/
+    cfp_url: https://2027.emnlp.org/calls/main_conference_papers/
+    source: https://2027.emnlp.org/
+    last_verified: 2026-12-29
+    start: 2027-11-02
+    end: 2027-11-07
+    notes: The page names the venue, Barceló Maya Riviera, without a city or country. The page gives no time zone; AoE assumed. The commitment, notification and camera-ready dates are listed as TBA.
+    rounds:
+      - paper: 2027-04-05
+        note: The paper deadline is the ACL Rolling Review (ARR) submission deadline.

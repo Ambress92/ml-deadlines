@@ -19,9 +19,14 @@ editions:
         camera_ready: 2026-06-20
   - year: 2027
     url: https://ecmlpkdd.org/2027/
-    source: https://ecmlpkdd.org/2027/
-    last_verified: 2026-12-01
+    cfp_url: https://ecmlpkdd.org/2027/submissions-research-track/
+    source: https://ecmlpkdd.org/2027/submissions-research-track/
+    last_verified: 2026-12-29
     location: {city: Eindhoven, country: Netherlands}
     start: 2027-08-30
     end: 2027-09-03
-    notes: Research track deadlines not announced yet. A preliminary journal track call gives Jan 31, 2027 as the last submission date.
+    rounds:
+      - abstract: 2027-03-05
+        paper: 2027-03-12
+        notification: 2027-05-26
+        camera_ready: 2027-06-17
