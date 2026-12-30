@@ -490,12 +490,6 @@ def venue_page(v: dict, venues: list[dict], now: dt.datetime, tags: dict) -> str
 """
 
 
-def conference_nav(venues: list[dict]) -> str:
-    """Links to every conference page, at the bottom of the home page."""
-    links = " ".join(f'<a href="{v["id"]}/">{h(v["name"])}</a>' for v in sorted(venues, key=lambda v: v["name"].lower()))
-    return f'<nav class="confnav" aria-label="Conference pages"><span>Conference pages:</span> {links}</nav>'
-
-
 # -------------------------------------------------------------------- ics
 
 def _esc(text: str) -> str:
@@ -596,7 +590,6 @@ def build(now: dt.datetime) -> int:
     blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     page = page.replace("/*__DATA__*/null", blob)
     page = page.replace('<main id="view"></main>', f'<main id="view">\n{static_html(venues, now)}\n</main>')
-    page = page.replace('<nav id="confnav"></nav>', conference_nav(venues))
     # version tags make browsers fetch changed assets instead of a cached copy
     tags = {asset: hashlib.sha1((SITE_DIR / asset).read_bytes()).hexdigest()[:8] for asset in ("style.css", "app.js", "page.js")}
     for asset in ("style.css", "app.js"):

@@ -174,13 +174,6 @@ button:focus-visible,select:focus-visible,[tabindex]:focus-visible,input:focus-v
 .menu a,.menu button{font:500 13px var(--sans); color:var(--ink); text-decoration:none; background:none; border:0; text-align:left; padding:8px 10px; border-radius:5px; cursor:pointer}
 .menu a:hover,.menu button:hover{background:var(--surface-2)}
 .menu .note{font-size:11.5px; color:var(--faint); padding:4px 10px 6px; max-width:260px}
-.src{color:var(--faint); grid-column:2 / -1; margin-top:-6px; font-size:12px} .src a{color:inherit}
-.src a:hover{color:var(--accent)}
-/* links to the conference pages, at the bottom of the home page */
-.confnav{font-size:12.5px; color:var(--muted); line-height:2}
-.confnav span{margin-right:6px}
-.confnav a{color:var(--ink); margin-right:10px; text-decoration:none; border-bottom:1px solid var(--line)}
-.confnav a:hover{color:var(--accent); border-bottom-color:var(--accent)}
 /* conference pages (<id>/index.html): a way back to the timeline, the title, then one card per edition */
 .vpage{max-width:880px}
 .vnav{display:flex; align-items:center; justify-content:space-between; gap:12px}
@@ -282,14 +275,14 @@ footer a:hover{color:var(--accent)}
 
 @media (max-width:860px){
   .lrow{grid-template-columns:96px 1fr; gap:8px 14px}
-  .lrow .nextdl,.lrow .phases,.lrow .act,.lrow .src{grid-column:2}
+  .lrow .nextdl,.lrow .phases,.lrow .act{grid-column:2}
   .big{font-size:17px}
 }
 @media (max-width:520px){
   :root{--namew:128px}
   h1{font-size:25px}
   .lrow{grid-template-columns:1fr}
-  .lrow .nextdl,.lrow .phases,.lrow .act,.lrow .src{grid-column:1}
+  .lrow .nextdl,.lrow .phases,.lrow .act{grid-column:1}
 }
 /* phones: one stacked row per venue (name above the track); about 9 of the 12 months are
    visible and the chart scrolls sideways, with the names pinned to the left */

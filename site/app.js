@@ -210,13 +210,14 @@
   }
 
   // the name links to the conference's own page, which links to the official site.
-  // the list cards show an "est." tag; the timeline rows leave it out, since their marks are dashed
-  function nameCell(r, tag = true) {
+  // the list cards add the edition's year and an "est." tag. The timeline rows leave both out: a row can hold
+  // two editions (WACV 2027 in January, the 2028 deadlines in summer), and its estimated marks are dashed
+  function nameCell(r, card = true) {
     const {v, ed, est} = r;
     return `<div class="vn"><a href="${esc(v.id)}/" title="${esc(v.full_name)}">${esc(v.name)}</a>`
-      + `<span class="ed">${ed.year}</span>`
+      + (card ? `<span class="ed">${ed.year}</span>` : "")
       + (v.rank === "A*" || v.rank === "A" ? `<span class="rank" title="ICORE 2026 rank">${esc(v.rank)}</span>` : "")
-      + (est && tag ? `<span class="est-tag" title="Dates estimated from last year's; not announced yet">est.</span>` : "") + `</div>`;
+      + (est && card ? `<span class="est-tag" title="Dates estimated from last year's; not announced yet">est.</span>` : "") + `</div>`;
   }
 
   // ------------------------------------------------------------- timeline
@@ -320,26 +321,18 @@
       const chips = events.filter(e => e.edition === ed.year && e.type !== "conference" && live.has(e.round))
         .sort((a, b) => (a.t ?? day(a.start).getTime()) - (b.t ?? day(b.start).getTime())).map(e => {
         // deadlines in the visitor's time zone (official time on hover); ranges keep the venue's dates
-        const when = e.start ? rangeText(e.start, e.end) : dayFmt.format(new Date(e.t));
+        const when = (e.estimated ? "~" : "") + (e.start ? rangeText(e.start, e.end) : dayFmt.format(new Date(e.t)));
         const title = e.t ? ` title="${esc(`${localFmt.format(new Date(e.t))} your time · ${e.when}`)}"` : "";
         return `<span class="ph${evEnd(e) < now ? " done" : ""}${hl === e ? " is-next" : ""}"${title}>${esc(phaseName(e))} ${esc(when)}</span>`;
       }).join("");
       const ce = events.find(e => e.edition === ed.year && e.type === "conference");
       const conf = ce ? (ce.estimated ? "~" : "") + rangeText(ce.start, ce.end) : "dates TBA";
-      const estFrom = ed.based_on || ed.year - 1;
-      let src = ed.estimated
-        ? `Estimated from the ${estFrom} dates; not announced yet.`
-        : ed.last_verified ? `Checked ${dayFmt.format(day(ed.last_verified))} against <a href="${esc(ed.source)}" target="_blank" rel="noopener">the official page</a>.` : "";
-      if (!ed.estimated && events.some(e => e.edition === ed.year && e.estimated)) src += ` Dates marked est. are estimated from ${estFrom}.`;
-      if (ed.notes) src += " " + esc(ed.notes);
-      if (next && next.note) src += " " + esc(next.note);
       return `<div class="lrow${r.est ? " est" : ""}">
         ${bigCountdown(r, now)}
         <div>${nameCell(r)}<div class="meta">${esc(v.area_label)} · ${esc(conf)} · ${esc(ed.location || "location TBA")}</div></div>
-        <div class="nextdl">${next ? `<b>${esc(phaseName(next))}</b> <span class="when">${localFmt.format(new Date(next.t))}</span><div class="aoe">${esc(next.when)}</div>` : ""}</div>
+        <div class="nextdl">${next ? `<b>${esc(phaseName(next))}</b> <span class="when">${next.estimated ? "~" : ""}${localFmt.format(new Date(next.t))}</span><div class="aoe">${esc(next.when)}</div>` : ""}</div>
         <div class="phases">${chips}</div>
-        <div class="act">${subButton(v, false)}</div>
-        ${src ? `<div class="meta src">${src}</div>` : ""}</div>`;
+        <div class="act">${subButton(v, false)}</div></div>`;
     }).join("") + `</div>`;
   }
 

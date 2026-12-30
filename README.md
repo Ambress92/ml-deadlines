@@ -11,7 +11,7 @@ Submission deadlines, review phases, dates and locations of the main A*/A confer
 - **Estimated dates.** When a venue has not announced its next edition yet, the site shows last year's dates shifted forward, clearly marked as estimated.
 - **Rolling deadlines.** Venues with frequent deadlines, VLDB (monthly) and SIGMOD (four rounds a year), appear in a separate strip, so they do not always sit at the top of the list.
 
-Every date comes from the official conference website, which each conference's page links to, together with the date it was last checked.
+Every date comes from the official conference website, which each conference's page links to.
 
 ## Use it in Claude
 
