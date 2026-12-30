@@ -209,10 +209,11 @@
     return `<span class="cd ${cls}" title="${esc(title)}" data-cd="${moment.t}" data-prefix="${esc(prefix)}">${esc(prefix)}${countdown(ms)}</span>`;
   }
 
+  // the name links to the conference's own page, which links to the official site.
   // the list cards show an "est." tag; the timeline rows leave it out, since their marks are dashed
   function nameCell(r, tag = true) {
     const {v, ed, est} = r;
-    return `<div class="vn"><a href="${esc(ed.url || v.url)}" target="_blank" rel="noopener" title="${esc(v.full_name)}">${esc(v.name)}</a>`
+    return `<div class="vn"><a href="${esc(v.id)}/" title="${esc(v.full_name)}">${esc(v.name)}</a>`
       + `<span class="ed">${ed.year}</span>`
       + (v.rank === "A*" || v.rank === "A" ? `<span class="rank" title="ICORE 2026 rank">${esc(v.rank)}</span>` : "")
       + (est && tag ? `<span class="est-tag" title="Dates estimated from last year's; not announced yet">est.</span>` : "") + `</div>`;
@@ -365,7 +366,7 @@
                     first.abs && `Abstract due ${officialFmt.format(new Date(first.abs))}`,
                     first.est && "Estimated from last year's dates", r.note].filter(Boolean).join("\n");
       return `<span class="lbl">${i === 0 ? "Rolling submissions" : ""}</span><div class="rv">
-        <span class="ven"><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.name)}</a><small>${esc(r.label)}</small></span>
+        <span class="ven"><a href="${esc(v.id)}/">${esc(v.name)}</a><small>${esc(r.label)}</small></span>
         <span class="next" ${tip(info)}>next <b>${fmt(first)}</b> · <span class="cd ${urgency(ms)}" data-cd="${first.t}" data-prefix="${first.est ? "~" : ""}">${first.est ? "~" : ""}${countdown(ms)}</span></span>
         <span class="then">then ${dates.slice(1, 4).map(fmt).join(", ")}</span>${subButton(v, true)}</div>`;
     }).join("");
